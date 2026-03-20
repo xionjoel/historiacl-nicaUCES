@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>HISTORIA CLÍNICA DIGITAL - UCES</title>
+<style>
+body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; }
+header { background-color: #00694D; color: white; padding: 20px; text-align: center; }
+.container { display: grid; grid-template-columns: 1fr 350px; gap: 10px; }
+section { background: white; margin: 10px; padding: 15px; border-radius: 8px; }
+h2 { color: #00563F; margin-top: 0; }
+input, textarea, select { width: 100%; padding: 8px; margin: 5px 0 10px 0; border-radius: 5px; border: 1px solid #ccc; }
+button { background-color: #00563F; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; margin: 5px 0; width: 100%; }
+button:hover { background-color: #00694D; }
+#listaPacientes { max-height: 80vh; overflow-y: auto; }
+.paciente { padding: 8px; border-bottom: 1px solid #ddd; cursor: pointer; }
+.paciente:hover { background: #f0f0f0; }
+.actions { display: flex; gap: 5px; }
+.actions button { width: auto; flex: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HISTORIA CLÍNICA DIGITAL - UCES</h1>
+</header>
+
+<div class="container">
+
+<div>
+<section>
+<h2>Profesional Interviniente</h2>
+<input id="profesional" placeholder="Nombre del profesional médico">
+</section>
+
+<section>
+<h2>1. Identificación del Paciente</h2>
+<input id="nombre" placeholder="Nombre completo">
+<input id="edad" placeholder="Edad">
+<input id="sexo" placeholder="Sexo">
+<input id="residencia" placeholder="Lugar de residencia">
+<input id="ocupacion" placeholder="Ocupación">
+<input id="estadoCivil" placeholder="Estado civil">
+<input id="fechaIngreso" type="date">
+</section>
+
+<section>
+<h2>2. Motivo de Consulta</h2>
+<textarea id="motivo"></textarea>
+</section>
+
+<section>
+<h2>3. Antecedentes</h2>
+<textarea id="personales" placeholder="Personales patológicos"></textarea>
+<textarea id="familiares" placeholder="Familiares"></textarea>
+<textarea id="nopatologicos" placeholder="No patológicos"></textarea>
+<textarea id="quirurgicos" placeholder="Quirúrgicos"></textarea>
+<textarea id="medicacion" placeholder="Medicación habitual / previa"></textarea>
+</section>
+
+<section>
+<h2>4. Historia de la Enfermedad Actual</h2>
+<textarea id="enfermedadActual"></textarea>
+</section>
+
+<section>
+<h2>5. Revisión por Sistemas</h2>
+<textarea id="cardio" placeholder="Cardiovascular"></textarea>
+<textarea id="resp" placeholder="Respiratorio"></textarea>
+<textarea id="gastro" placeholder="Gastrointestinal"></textarea>
+<textarea id="genito" placeholder="Genitourinario"></textarea>
+<textarea id="neuro" placeholder="Neurológico"></textarea>
+<textarea id="musculo" placeholder="Musculoesquelético"></textarea>
+</section>
+
+<section>
+<h2>6. Exploración Física</h2>
+<textarea id="signos" placeholder="Signos vitales"></textarea>
+<textarea id="general" placeholder="General"></textarea>
+<textarea id="cardioEx" placeholder="Cardiovascular"></textarea>
+<textarea id="respEx" placeholder="Respiratorio"></textarea>
+<textarea id="abdomen" placeholder="Abdomen"></textarea>
+<textarea id="extremidades" placeholder="Extremidades"></textarea>
+<textarea id="neuroEx" placeholder="Neurológico"></textarea>
+</section>
+
+<section>
+<h2>7. Diagnóstico Presuntivo</h2>
+<textarea id="diagnostico"></textarea>
+</section>
+
+<section>
+<h2>8. Plan de Estudios y Tratamiento</h2>
+<textarea id="estudios"></textarea>
+<textarea id="procedimientos"></textarea>
+</section>
+
+<section class="actions">
+<button onclick="guardarHistoria()">Guardar</button>
+<button onclick="limpiarFormulario()">Nuevo</button>
+<button onclick="imprimirHistoria()">Imprimir</button>
+</section>
+</div>
+
+<div>
+<section>
+<h2>Pacientes</h2>
+<div id="listaPacientes"></div>
+</section>
+</div>
+
+</div>
+
+<script>
+let indiceActual = null;
+
+function obtenerDatos() {
+return {
+profesional: profesional.value,
+nombre: nombre.value,
+edad: edad.value,
+sexo: sexo.value,
+residencia: residencia.value,
+ocupacion: ocupacion.value,
+estadoCivil: estadoCivil.value,
+fechaIngreso: fechaIngreso.value,
+motivo: motivo.value,
+personales: personales.value,
+familiares: familiares.value,
+nopatologicos: nopatologicos.value,
+quirurgicos: quirurgicos.value,
+medicacion: medicacion.value,
+enfermedadActual: enfermedadActual.value,
+cardio: cardio.value,
+resp: resp.value,
+gastro: gastro.value,
+genito: genito.value,
+neuro: neuro.value,
+musculo: musculo.value,
+signos: signos.value,
+general: general.value,
+cardioEx: cardioEx.value,
+respEx: respEx.value,
+abdomen: abdomen.value,
+extremidades: extremidades.value,
+neuroEx: neuroEx.value,
+diagnostico: diagnostico.value,
+estudios: estudios.value,
+procedimientos: procedimientos.value
+};
+}
+
+function cargarFormulario(data) {
+Object.keys(data).forEach(k => {
+if(document.getElementById(k)) document.getElementById(k).value = data[k];
+});
+}
+
+function guardarHistoria() {
+let historias = JSON.parse(localStorage.getItem('historias')) || [];
+let data = obtenerDatos();
+
+if(indiceActual !== null) {
+historias[indiceActual] = data;
+} else {
+historias.push(data);
+}
+
+localStorage.setItem('historias', JSON.stringify(historias));
+indiceActual = null;
+listar();
+alert('Guardado');
+}
+
+function listar() {
+let historias = JSON.parse(localStorage.getItem('historias')) || [];
+let cont = document.getElementById('listaPacientes');
+cont.innerHTML = '';
+
+historias.forEach((h, i) => {
+let div = document.createElement('div');
+div.className = 'paciente';
+div.innerHTML = `<strong>${h.nombre}</strong><br>${h.edad} años<br><small>${h.profesional || ''}</small>`;
+div.onclick = () => {
+indiceActual = i;
+cargarFormulario(h);
+};
+cont.appendChild(div);
+});
+}
+
+function limpiarFormulario() {
+document.querySelectorAll('input, textarea').forEach(e => e.value = '');
+indiceActual = null;
+}
+
+function imprimirHistoria() {
+let data = obtenerDatos();
+let w = window.open('', '', 'width=800,height=600');
+w.document.write('<h1>Historia Clínica</h1>');
+w.document.write(`<p><strong>Profesional:</strong> ${data.profesional}</p>`);
+Object.entries(data).forEach(([k,v]) => {
+if(k !== 'profesional') w.document.write(`<p><strong>${k}:</strong> ${v}</p>`);
+});
+w.print();
+}
+
+listar();
+</script>
+
+</body>
+</html>
+x
